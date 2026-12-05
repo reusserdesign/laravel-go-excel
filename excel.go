@@ -74,8 +74,8 @@ func New(configure ...func(cfg *Config)) *Package {
 	return &Package{configure: configure}
 }
 
-// Register installs the package: the [Excel] service and the jobs of queued
-// exports and imports.
+// Register installs the package: the [Excel] service, the jobs of queued
+// exports and imports, and the make:export and make:import commands.
 func (p *Package) Register(app *laravel.Registrar) error {
 	cfg := configFromEnv(app.Env(), app.Config().App)
 	for _, change := range p.configure {
@@ -103,6 +103,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	}
 	app.Services(&Excel{config: cfg, registry: registry})
 	app.Jobs(jobs...)
+	app.Commands(&MakeExport{}, &MakeImport{})
 
 	return nil
 }
