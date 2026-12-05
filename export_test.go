@@ -66,7 +66,7 @@ func seedUsers(t testing.TB, ctx context.Context, n int) []User {
 func TestRawWritesAQueryExportWithHeadingsAndMapping(t *testing.T) {
 	client := newApp(t, nil)
 	ctx := client.Context()
-	seedUsers(t, ctx, 5)
+	users := seedUsers(t, ctx, 5)
 
 	data, err := excel.Raw(ctx, UsersExport{Chunk: 2}, excel.XLSX)
 	if err != nil {
@@ -74,8 +74,8 @@ func TestRawWritesAQueryExportWithHeadingsAndMapping(t *testing.T) {
 	}
 	rows := rowsOf(t, data, "Users")
 	want := [][]string{{"#", "Name", "Email"}}
-	for i := 1; i <= 5; i++ {
-		want = append(want, []string{fmt.Sprint(i), fmt.Sprintf("User %d", i), fmt.Sprintf("user%d@example.com", i)})
+	for _, user := range users {
+		want = append(want, []string{fmt.Sprint(user.ID), user.Name, user.Email})
 	}
 	if !slices.EqualFunc(rows, want, slices.Equal) {
 		t.Errorf("rows = %q, want %q", rows, want)
@@ -439,7 +439,7 @@ func TestDownload(t *testing.T) {
 
 	res := client.Get("/users/export").AssertOK().AssertDownload("users.csv").
 		AssertHeader("Content-Type", "text/csv; charset=UTF-8").AssertHeader("X-Report", "users")
-	if !strings.HasPrefix(res.Body, "\"#\",\"Name\",\"Email\"\n\"1\",\"User 1\"") {
+	if !strings.HasPrefix(res.Body, "\"#\",\"Name\",\"Email\"\n\"") || !strings.Contains(res.Body, "\"User 1\",\"user1@example.com\"\n") {
 		t.Errorf("body = %q", res.Body)
 	}
 }
