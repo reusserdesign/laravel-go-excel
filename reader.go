@@ -485,6 +485,17 @@ func (e *Excel) transaction(ctx context.Context, fn func(ctx context.Context) er
 	return db.Transaction(ctx, fn)
 }
 
+// saveOrFail saves models with save. For an import that skips errors, it
+// saves them in a nested transaction, as Eloquent's saveOrFail does, so a
+// failed save leaves the import's transaction usable on PostgreSQL.
+func (e *Excel) saveOrFail(ctx context.Context, imp any, save func(ctx context.Context) error) error {
+	if _, ok := imp.(SkipsOnError); !ok || e.config.Transactions.Handler != "db" || db.From(ctx) == nil {
+		return save(ctx)
+	}
+
+	return db.Transaction(ctx, save)
+}
+
 // handle validates rows and hands them to imp's destination.
 func (e *Excel) handle(ctx context.Context, imp any, rows []Row) error {
 	if validated, ok := imp.(WithValidation); ok {
@@ -546,7 +557,7 @@ func (e *Excel) persist(ctx context.Context, imp any, to ToModel, rows []Row, sk
 			if models == nil {
 				continue
 			}
-			if err := skip(models.create(ctx)); err != nil {
+			if err := skip(e.saveOrFail(ctx, imp, models.create)); err != nil {
 				return err
 			}
 		}
@@ -568,7 +579,8 @@ func (e *Excel) persist(ctx context.Context, imp any, to ToModel, rows []Row, sk
 			return nil
 		}
 		for _, group := range groupModels(batch) {
-			if err := skip(group.insert(ctx, unique, update)); err != nil {
+			insert := func(ctx context.Context) error { return group.insert(ctx, unique, update) }
+			if err := skip(e.saveOrFail(ctx, imp, insert)); err != nil {
 				return err
 			}
 		}
