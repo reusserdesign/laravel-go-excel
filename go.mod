@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/xuri/excelize/v2 v2.11.1
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 	golang.org/x/net v0.63.0
 	golang.org/x/text v0.44.0
 )
