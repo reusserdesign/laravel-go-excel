@@ -36,6 +36,8 @@ There are no migrations. Queued exports and imports use the application's queue.
 | `EXCEL_TEMPORARY_FILES_LOCAL_PATH` | `storage/framework/cache/laravel-excel` | Where queued exports and imports keep their files between jobs |
 | `EXCEL_TEMPORARY_FILES_REMOTE_DISK`, `EXCEL_TEMPORARY_FILES_REMOTE_PREFIX` | none | A disk to keep them on instead, so workers on other servers reach them |
 
+With `null`, a model import's inserts run outside a transaction, where Laravel for Go retries a write once if the database connection drops. A row the database committed before the connection dropped can then be inserted twice. Keep the `db` handler, or give the table a unique index and import with `WithUpserts`, when rows must not repeat.
+
 The rest of `config/excel.php` is `excel.Config`, which you change in code: the CSV settings of exports and imports, document properties, the extension detector, cell middleware, heading row formatters, listeners of every export and import, and the queued types:
 
 ```go
